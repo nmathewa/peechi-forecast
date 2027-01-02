@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--grid:#e4e3df;--s1:#2a78d6;--s2:#eb6834;--warn:#fff1cc;--above:#fbd9c6;--near:#d8edd3;--below:#d3e4fb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f0e;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--grid:#33332f;--s1:#3987e5;--s2:#d95926;--warn:#4a3a08;--above:#63301a;--near:#23452a;--below:#17385f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 0}h2{font-size:15px;margin:0 0 6px}
+.sub,.note{color:var(--ink2);font-size:13px}
+.warn{background:var(--warn);border-radius:8px;padding:8px 12px;margin:10px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+@media (max-width:480px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile,.card{background:var(--card);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:26px;font-weight:600}.tile span{color:var(--ink2);font-size:12px}
+.card{margin:10px 0}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:11px}
+.read{font-size:13px;color:var(--ink2);min-height:19px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 5px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 3px;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:500}
+summary{cursor:pointer;font-weight:600}
+.simple{background:var(--card);border-radius:10px;padding:6px 14px;margin:12px 0}
+.head{font-size:28px;font-weight:600;margin:16px 0 4px}
+.line{font-size:18px;margin:6px 0}
+.cmp{border-radius:8px;padding:8px 12px}.above{background:var(--above)}.near{background:var(--near)}.below{background:var(--below)}
+.part{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--grid);font-size:18px}
+.part:last-child{border:0}.part small{display:block;color:var(--ink2);font-size:13px}.part div:last-child{text-align:right}
+#more>summary{background:var(--card);border-radius:10px;padding:12px;margin:10px 0}
+img{width:100%;border-radius:6px;background:#fff;margin-top:8px}
+a{color:var(--s1)}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<div class="sub" id="sub"></div>
+<div id="stale"></div>
+<div class="head" id="headline"></div>
+<div class="line" id="words"></div>
+<div class="simple" id="usual" hidden></div>
+<div class="simple"><h2 style="margin-top:8px">What to do</h2><div id="advice"></div></div>
+<div class="simple" id="parts"></div>
+<div class="simple line" id="power"></div>
+<p class="note">Experimental computer forecast, not an official warning. For warnings, check the <span id="warnlink"></span>.</p>
+<details id="more"><summary>Detailed forecast (charts, maps, past days)</summary>
+<div class="tiles" id="tiles"></div>
+<div id="charts"></div>
+<div class="card"><details><summary>Hourly table</summary><div id="hourly"></div></details></div>
+<div class="card" id="climcard" hidden><h2>Compared with normal</h2><div id="clim"></div></div>
+<div class="card"><h2 id="obshead"></h2><div id="verify"></div></div>
+<div class="card"><details><summary>Past days</summary><div id="past"></div></details></div>
+<div class="card" id="maps"><h2>Maps and meteogram</h2></div>
+<p class="note">MPAS-A 3–3.8 km, one forecast a day. <span id="place"></span> values are forecasts only.
+Solar units are an estimate for a 5 kWp system. <a href="api/forecast.json">Data as JSON</a>. Normal temperatures: ERA5-Land 1991–2020, 15 days around each date, via <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+</details>
+</main>
+<script>
+const D = {"cycle": "2027010112", "days": {"Peechi": {"date": "2027-01-02", "tmin": 21.1, "tmin_t": "06:30", "tmax": 34.8, "tmax_t": "15:30", "rain": 0.0, "sun": 6.42, "clear": 99, "units": 25.8}, "Kochi": {"date": "2027-01-02", "tmin": 21.3, "tmin_t": "05:30", "tmax": 35.3, "tmax_t": "14:30", "rain": 0.0, "sun": 6.42, "clear": 100, "units": 25.7}}, "hours": [{"t": "00:30", "T": 24.4, "rh": 67, "wdir": 68, "wspd": 3.2, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "01:30", "T": 23.9, "rh": 69, "wdir": 68, "wspd": 3.4, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "02:30", "T": 23.2, "rh": 70, "wdir": 67, "wspd": 3.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "03:30", "T": 22.7, "rh": 73, "wdir": 74, "wspd": 3.7, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "04:30", "T": 22.0, "rh": 76, "wdir": 74, "wspd": 3.6, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "05:30", "T": 21.5, "rh": 79, "wdir": 72, "wspd": 3.7, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "06:30", "T": 21.1, "rh": 81, "wdir": 72, "wspd": 3.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "07:30", "T": 21.6, "rh": 79, "wdir": 70, "wspd": 4.5, "sun": 54, "clear": 54, "kwh": 0.25, "rain": 0.0}, {"t": "08:30", "T": 23.5, "rh": 70, "wdir": 72, "wspd": 4.7, "sun": 277, "clear": 277, "kwh": 1.23, "rain": 0.0}, {"t": "09:30", "T": 26.3, "rh": 59, "wdir": 70, "wspd": 4.6, "sun": 510, "clear": 510, "kwh": 2.17, "rain": 0.0}, {"t": "10:30", "T": 28.7, "rh": 50, "wdir": 66, "wspd": 4.0, "sun": 703, "clear": 706, "kwh": 2.87, "rain": 0.0}, {"t": "11:30", "T": 30.6, "rh": 43, "wdir": 63, "wspd": 3.7, "sun": 836, "clear": 845, "kwh": 3.32, "rain": 0.0}, {"t": "12:30", "T": 32.2, "rh": 37, "wdir": 62, "wspd": 3.6, "sun": 897, "clear": 914, "kwh": 3.5, "rain": 0.0}, {"t": "13:30", "T": 33.7, "rh": 31, "wdir": 65, "wspd": 3.5, "sun": 900, "clear": 908, "kwh": 3.48, "rain": 0.0}, {"t": "14:30", "T": 34.6, "rh": 28, "wdir": 65, "wspd": 3.3, "sun": 828, "clear": 828, "kwh": 3.22, "rain": 0.0}, {"t": "15:30", "T": 34.8, "rh": 26, "wdir": 63, "wspd": 3.2, "sun": 678, "clear": 678, "kwh": 2.69, "rain": 0.0}, {"t": "16:30", "T": 34.4, "rh": 24, "wdir": 63, "wspd": 3.1, "sun": 473, "clear": 473, "kwh": 1.94, "rain": 0.0}, {"t": "17:30", "T": 33.2, "rh": 26, "wdir": 60, "wspd": 2.9, "sun": 235, "clear": 235, "kwh": 1.0, "rain": 0.0}, {"t": "18:30", "T": 30.0, "rh": 46, "wdir": 220, "wspd": 2.2, "sun": 29, "clear": 29, "kwh": 0.13, "rain": 0.0}, {"t": "19:30", "T": 27.4, "rh": 67, "wdir": 228, "wspd": 1.1, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "20:30", "T": 26.2, "rh": 72, "wdir": 202, "wspd": 1.4, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "21:30", "T": 25.5, "rh": 73, "wdir": 210, "wspd": 1.5, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "22:30", "T": 25.0, "rh": 73, "wdir": 229, "wspd": 1.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "23:30", "T": 24.5, "rh": 81, "wdir": 222, "wspd": 1.3, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}], "made": "2 Jan 03:17 IST", "cfg": {"name": "Peechi", "lat": 10.53, "lon": 76.37, "tz": "Asia/Kolkata", "tzlabel": "IST", "us": false, "obs_place": "Kochi", "obs_name": "Kochi airport", "obs_file": "VOCI_obs.csv", "obs_min": 40, "rate": 2.79, "normals": "normals.json", "api_sub": "", "warn": "\u003ca href=\"https://mausam.imd.gov.in/\">India Meteorological Department\u003c/a>", "dry": "Good day for drying clothes and crops.", "cover": "Keep drying clothes and crops under cover.", "clim_note": "The forecast model and the climate record are different systems. In 5\u201325 December 2026 the model ran 0.8\u00b0 higher than ERA5-Land by day and 0.4\u00b0 lower at night, so the real day-time difference is probably a little smaller."}, "images": ["maps_day.png", "meteogram_Peechi.png"], "normals": {"2026-12-24": {"tmax": 30.62, "tmin": 21.03}, "2026-12-07": {"tmax": 29.49, "tmin": 21.17}, "2026-12-26": {"tmax": 30.73, "tmin": 20.98}, "2026-12-17": {"tmax": 30.19, "tmin": 21.14}, "2026-12-16": {"tmax": 30.1, "tmin": 21.15}, "2026-12-12": {"tmax": 29.83, "tmin": 21.13}, "2026-12-25": {"tmax": 30.66, "tmin": 21.01}, "2027-01-01": {"tmax": 31.28, "tmin": 20.96}, "2026-12-27": {"tmax": 30.83, "tmin": 20.94}, "2026-12-15": {"tmax": 30.03, "tmin": 21.14}, "2026-12-19": {"tmax": 30.36, "tmin": 21.11}, "2026-12-10": {"tmax": 29.72, "tmin": 21.15}, "2026-12-21": {"tmax": 30.46, "tmin": 21.08}, "2026-12-31": {"tmax": 31.2, "tmin": 20.93}, "2026-12-05": {"tmax": 29.4, "tmin": 21.19}, "2026-12-22": {"tmax": 30.53, "tmin": 21.06}, "2026-12-28": {"tmax": 30.93, "tmin": 20.9}, "2026-12-20": {"tmax": 30.42, "tmin": 21.09}, "2026-12-13": {"tmax": 29.88, "tmin": 21.14}, "2026-12-09": {"tmax": 29.65, "tmin": 21.15}, "2026-12-14": {"tmax": 29.97, "tmin": 21.14}, "2026-12-30": {"tmax": 31.11, "tmin": 20.91}, "2027-01-02": {"tmax": 31.37, "tmin": 21.0}, "2026-12-08": {"tmax": 29.57, "tmin": 21.16}, "2026-12-06": {"tmax": 29.46, "tmin": 21.18}, "2026-12-11": {"tmax": 29.78, "tmin": 21.14}, "2026-12-29": {"tmax": 31.01, "tmin": 20.9}, "2026-12-23": {"tmax": 30.58, "tmin": 21.05}, "2026-12-18": {"tmax": 30.26, "tmin": 21.14}}, "history": [{"date": "2026-12-05", "Kochi": {"date": "2026-12-05", "tmin": 22.8, "tmin_t": "06:30", "tmax": 33.5, "tmax_t": "13:30", "rain": 0.0, "sun": 5.94, "clear": 94, "units": 24.0}, "Peechi": {"date": "2026-12-05", "tmin": 23.1, "tmin_t": "06:30", "tmax": 32.8, "tmax_t": "14:30", "rain": 0.0, "sun": 5.72, "clear": 91, "units": 23.2}, "obs": {"tmin": 24.0, "tmax": 34.0}}, {"date": "2026-12-06", "Kochi": {"date": "2026-12-06", "tmin": 21.0, "tmin_t": "06:30", "tmax": 33.7, "tmax_t": "13:30", "rain": 0.0, "sun": 5.8, "clear": 92, "units": 23.5}, "Peechi": {"date": "2026-12-06", "tmin": 21.9, "tmin_t": "06:30", "tmax": 34.0, "tmax_t": "15:30", "rain": 0.0, "sun": 6.13, "clear": 97, "units": 24.7}, "obs": {"tmin": 23.0, "tmax": 33.0}}, {"date": "2026-12-07", "Kochi": {"date": "2026-12-07", "tmin": 21.5, "tmin_t": "05:30", "tmax": 33.0, "tmax_t": "13:30", "rain": 0.0, "sun": 6.33, "clear": 100, "units": 25.5}, "Peechi": {"date": "2026-12-07", "tmin": 22.2, "tmin_t": "04:30", "tmax": 35.3, "tmax_t": "15:30", "rain": 0.0, "sun": 6.38, "clear": 100, "units": 25.7}, "obs": {"tmin": 23.0, "tmax": 34.0}}, {"date": "2026-12-08", "Kochi": {"date": "2026-12-08", "tmin": 22.1, "tmin_t": "06:30", "tmax": 32.4, "tmax_t": "15:30", "rain": 0.0, "sun": 5.75, "clear": 90, "units": 23.3}, "Peechi": {"date": "2026-12-08", "tmin": 21.3, "tmin_t": "05:30", "tmax": 33.3, "tmax_t": "16:30", "rain": 0.0, "sun": 4.34, "clear": 68, "units": 18.2}, "obs": {"tmin": 24.0, "tmax": 34.0}}, {"date": "2026-12-09", "Kochi": {"date": "2026-12-09", "tmin": 22.1, "tmin_t": "06:30", "tmax": 34.9, "tmax_t": "13:30", "rain": 0.0, "sun": 6.42, "clear": 100, "units": 25.7}, "Peechi": {"date": "2026-12-09", "tmin": 21.8, "tmin_t": "06:30", "tmax": 34.0, "tmax_t": "14:30", "rain": 0.0, "sun": 6.53, "clear": 100, "units": 26.2}, "obs": {"tmin": 22.0, "tmax": 35.0}}, {"date": "2026-12-10", "Kochi": {"date": "2026-12-10", "tmin": 19.9, "tmin_t": "06:30", "tmax": 34.6, "tmax_t": "13:30", "rain": 0.0, "sun": 6.45, "clear": 99, "units": 25.9}, "Peechi": {"date": "2026-12-10", "tmin": 21.0, "tmin_t": "05:30", "tmax": 33.5, "tmax_t": "14:30", "rain": 0.0, "sun": 6.5, "clear": 100, "units": 26.2}, "obs": {"tmin": 20.0, "tmax": 34.0}}, {"date": "2026-12-11", "Kochi": {"date": "2026-12-11", "tmin": 20.5, "tmin_t": "06:30", "tmax": 35.6, "tmax_t": "14:30", "rain": 0.0, "sun": 6.45, "clear": 100, "units": 25.8}, "Peechi": {"date": "2026-12-11", "tmin": 21.3, "tmin_t": "06:30", "tmax": 34.3, "tmax_t": "15:30", "rain": 0.0, "sun": 6.47, "clear": 100, "units": 26.0}, "obs": {"tmin": 21.0, "tmax": 34.0}}, {"date": "2026-12-12", "Kochi": {"date": "2026-12-12", "tmin": 19.7, "tmin_t": "06:30", "tmax": 34.9, "tmax_t": "13:30", "rain": 0.0, "sun": 6.42, "clear": 100, "units": 25.8}, "Peechi": {"date": "2026-12-12", "tmin": 20.3, "tmin_t": "06:30", "tmax": 34.4, "tmax_t": "15:30", "rain": 0.0, "sun": 6.49, "clear": 100, "units": 26.1}, "obs": {"tmin": 20.0, "tmax": 35.0}}, {"date": "2026-12-13", "Kochi": {"date": "2026-12-13", "tmin": 20.2, "tmin_t": "03:30", "tmax": 34.4, "tmax_t": "13:30", "rain": 0.0, "sun": 6.31, "clear": 100, "units": 25.4}, "Peechi": {"date": "2026-12-13", "tmin": 20.8, "tmin_t": "06:30", "tmax": 34.7, "tmax_t": "15:30", "rain": 0.0, "sun": 6.34, "clear": 100, "units": 25.6}, "obs": {"tmin": 21.0, "tmax": 34.0}}, {"date": "2026-12-14", "Kochi": {"date": "2026-12-14", "tmin": 22.6, "tmin_t": "03:30", "tmax": 33.6, "tmax_t": "12:30", "rain": 1.6, "sun": 6.17, "clear": 100, "units": 24.9}, "Peechi": {"date": "2026-12-14", "tmin": 22.1, "tmin_t": "06:30", "tmax": 34.5, "tmax_t": "14:30", "rain": 0.0, "sun": 6.2, "clear": 100, "units": 25.0}, "obs": {"tmin": 23.0, "tmax": 36.0}}, {"date": "2026-12-15", "Kochi": {"date": "2026-12-15", "tmin": 23.6, "tmin_t": "06:30", "tmax": 33.5, "tmax_t": "12:30", "rain": 0.5, "sun": 6.12, "clear": 99, "units": 24.6}, "Peechi": {"date": "2026-12-15", "tmin": 22.8, "tmin_t": "06:30", "tmax": 34.4, "tmax_t": "14:30", "rain": 0.1, "sun": 6.05, "clear": 98, "units": 24.3}, "obs": {"tmin": 25.0, "tmax": 33.0}}, {"date": "2026-12-16", "Kochi": {"date": "2026-12-16", "tmin": 23.1, "tmin_t": "05:30", "tmax": 34.7, "tmax_t": "13:30", "rain": 0.2, "sun": 6.06, "clear": 97, "units": 24.3}, "Peechi": {"date": "2026-12-16", "tmin": 22.5, "tmin_t": "06:30", "tmax": 34.4, "tmax_t": "15:30", "rain": 0.0, "sun": 5.88, "clear": 93, "units": 23.8}, "obs": {"tmin": 24.0, "tmax": 34.0}}, {"date": "2026-12-17", "Kochi": {"date": "2026-12-17", "tmin": 21.6, "tmin_t": "06:30", "tmax": 34.5, "tmax_t": "13:30", "rain": 0.0, "sun": 6.3, "clear": 99, "units": 25.3}, "Peechi": {"date": "2026-12-17", "tmin": 21.5, "tmin_t": "06:30", "tmax": 34.6, "tmax_t": "15:30", "rain": 0.0, "sun": 6.33, "clear": 100, "units": 25.5}, "obs": {"tmin": 23.0, "tmax": 34.0}}, {"date": "2026-12-18", "Kochi": {"date": "2026-12-18", "tmin": 22.1, "tmin_t": "06:30", "tmax": 33.9, "tmax_t": "13:30", "rain": 0.1, "sun": 6.34, "clear": 100, "units": 25.5}, "Peechi": {"date": "2026-12-18", "tmin": 20.9, "tmin_t": "06:30", "tmax": 34.2, "tmax_t": "16:30", "rain": 0.0, "sun": 6.2, "clear": 97, "units": 25.1}, "obs": {"tmin": 24.0, "tmax": 32.0}}, {"date": "2026-12-19", "Kochi": {"date": "2026-12-19", "tmin": 20.5, "tmin_t": "06:30", "tmax": 35.0, "tmax_t": "13:30", "rain": 0.0, "sun": 6.41, "clear": 100, "units": 25.7}, "Peechi": {"date": "2026-12-19", "tmin": 19.9, "tmin_t": "06:30", "tmax": 34.5, "tmax_t": "15:30", "rain": 0.0, "sun": 6.38, "clear": 99, "units": 25.7}, "obs": {"tmin": 21.0, "tmax": 34.0}}, {"date": "2026-12-20", "Kochi": {"date": "2026-12-20", "tmin": 20.7, "tmin_t": "05:30", "tmax": 31.8, "tmax_t": "15:30", "rain": 0.0, "sun": 5.48, "clear": 86, "units": 22.5}, "Peechi": {"date": "2026-12-20", "tmin": 20.5, "tmin_t": "04:30", "tmax": 31.0, "tmax_t": "15:30", "rain": 0.0, "sun": 4.41, "clear": 69, "units": 18.5}, "obs": {"tmin": 21.0, "tmax": 31.0}}, {"date": "2026-12-21", "Kochi": {"date": "2026-12-21", "tmin": 20.8, "tmin_t": "06:30", "tmax": 33.2, "tmax_t": "13:30", "rain": 0.0, "sun": 6.27, "clear": 99, "units": 25.3}, "Peechi": {"date": "2026-12-21", "tmin": 20.9, "tmin_t": "05:30", "tmax": 34.5, "tmax_t": "15:30", "rain": 0.0, "sun": 6.34, "clear": 100, "units": 25.5}, "obs": {"tmin": 22.0, "tmax": 35.0}}, {"date": "2026-12-22", "Kochi": {"date": "2026-12-22", "tmin": 20.8, "tmin_t": "05:30", "tmax": 32.2, "tmax_t": "12:30", "rain": 0.1, "sun": 6.27, "clear": 100, "units": 25.4}, "Peechi": {"date": "2026-12-22", "tmin": 20.6, "tmin_t": "06:30", "tmax": 33.1, "tmax_t": "14:30", "rain": 0.0, "sun": 6.28, "clear": 99, "units": 25.5}, "obs": {"tmin": 21.0, "tmax": 32.0}}, {"date": "2026-12-23", "Kochi": {"date": "2026-12-23", "tmin": 21.8, "tmin_t": "06:30", "tmax": 33.1, "tmax_t": "13:30", "rain": 0.0, "sun": 6.15, "clear": 100, "units": 24.9}, "Peechi": {"date": "2026-12-23", "tmin": 20.6, "tmin_t": "06:30", "tmax": 34.1, "tmax_t": "15:30", "rain": 0.0, "sun": 6.27, "clear": 100, "units": 25.4}, "obs": {"tmin": 23.0, "tmax": 33.0}}, {"date": "2026-12-24", "Kochi": {"date": "2026-12-24", "tmin": 22.6, "tmin_t": "04:30", "tmax": 33.4, "tmax_t": "13:30", "rain": 0.3, "sun": 5.7, "clear": 93, "units": 23.0}, "Peechi": {"date": "2026-12-24", "tmin": 21.1, "tmin_t": "06:30", "tmax": 33.7, "tmax_t": "14:30", "rain": 0.0, "sun": 6.12, "clear": 99, "units": 24.8}, "obs": {"tmin": 23.0, "tmax": 33.0}}, {"date": "2026-12-25", "Kochi": {"date": "2026-12-25", "tmin": 22.9, "tmin_t": "06:30", "tmax": 33.0, "tmax_t": "12:30", "rain": 0.1, "sun": 6.14, "clear": 100, "units": 24.8}, "Peechi": {"date": "2026-12-25", "tmin": 21.6, "tmin_t": "06:30", "tmax": 34.0, "tmax_t": "15:30", "rain": 0.0, "sun": 5.78, "clear": 94, "units": 23.4}, "obs": {"tmin": 23.0, "tmax": 34.0}}, {"date": "2026-12-26", "Kochi": {"date": "2026-12-26", "tmin": 22.6, "tmin_t": "06:30", "tmax": 32.1, "tmax_t": "12:30", "rain": 0.0, "sun": 4.95, "clear": 81, "units": 20.4}, "Peechi": {"date": "2026-12-26", "tmin": 22.0, "tmin_t": "06:30", "tmax": 33.0, "tmax_t": "14:30", "rain": 0.0, "sun": 5.37, "clear": 88, "units": 22.0}, "obs": {"tmin": 25.0, "tmax": 34.0}}, {"date": "2026-12-27", "Kochi": {"date": "2026-12-27", "tmin": 22.4, "tmin_t": "06:30", "tmax": 33.5, "tmax_t": "13:30", "rain": 0.2, "sun": 5.54, "clear": 90, "units": 22.5}, "Peechi": {"date": "2026-12-27", "tmin": 23.0, "tmin_t": "07:30", "tmax": 33.9, "tmax_t": "15:30", "rain": 0.0, "sun": 5.43, "clear": 89, "units": 22.0}, "obs": {"tmin": 24.0, "tmax": 34.0}}, {"date": "2026-12-28", "Kochi": {"date": "2026-12-28", "tmin": 21.4, "tmin_t": "06:30", "tmax": 33.9, "tmax_t": "13:30", "rain": 0.3, "sun": 5.59, "clear": 89, "units": 22.7}, "Peechi": {"date": "2026-12-28", "tmin": 21.6, "tmin_t": "06:30", "tmax": 34.8, "tmax_t": "15:30", "rain": 0.0, "sun": 6.19, "clear": 99, "units": 25.0}, "obs": {"tmin": 24.0, "tmax": 35.0}}, {"date": "2026-12-29", "Kochi": {"date": "2026-12-29", "tmin": 22.6, "tmin_t": "06:30", "tmax": 34.7, "tmax_t": "13:30", "rain": 0.0, "sun": 6.22, "clear": 100, "units": 25.0}, "Peechi": {"date": "2026-12-29", "tmin": 22.5, "tmin_t": "06:30", "tmax": 35.0, "tmax_t": "15:30", "rain": 0.0, "sun": 6.06, "clear": 97, "units": 24.4}, "obs": {"tmin": 24.0, "tmax": 35.0}}, {"date": "2026-12-30", "Kochi": {"date": "2026-12-30", "tmin": 23.0, "tmin_t": "06:30", "tmax": 35.6, "tmax_t": "13:30", "rain": 0.1, "sun": 6.17, "clear": 99, "units": 24.7}, "Peechi": {"date": "2026-12-30", "tmin": 22.6, "tmin_t": "05:30", "tmax": 35.8, "tmax_t": "15:30", "rain": 0.1, "sun": 6.13, "clear": 99, "units": 24.6}, "obs": {"tmin": 25.0, "tmax": 35.0}}, {"date": "2026-12-31", "Kochi": {"date": "2026-12-31", "tmin": 23.4, "tmin_t": "07:30", "tmax": 34.9, "tmax_t": "14:30", "rain": 0.0, "sun": 6.08, "clear": 97, "units": 24.5}, "Peechi": {"date": "2026-12-31", "tmin": 23.5, "tmin_t": "06:30", "tmax": 35.6, "tmax_t": "15:30", "rain": 0.0, "sun": 6.18, "clear": 98, "units": 24.8}, "obs": {"tmin": 24.0, "tmax": 35.0}}, {"date": "2027-01-01", "Kochi": {"date": "2027-01-01", "tmin": 21.8, "tmin_t": "06:30", "tmax": 36.1, "tmax_t": "14:30", "rain": 0.0, "sun": 6.22, "clear": 98, "units": 24.9}, "Peechi": {"date": "2027-01-01", "tmin": 22.4, "tmin_t": "06:30", "tmax": 33.9, "tmax_t": "15:30", "rain": 0.0, "sun": 5.95, "clear": 93, "units": 24.1}, "obs": {"tmin": 22.0, "tmax": 35.0}}, {"date": "2027-01-02", "Kochi": {"date": "2027-01-02", "tmin": 21.3, "tmin_t": "05:30", "tmax": 35.3, "tmax_t": "14:30", "rain": 0.0, "sun": 6.42, "clear": 100, "units": 25.7}, "Peechi": {"date": "2027-01-02", "tmin": 21.1, "tmin_t": "06:30", "tmax": 34.8, "tmax_t": "15:30", "rain": 0.0, "sun": 6.42, "clear": 99, "units": 25.8}}]};
+const $ = id => document.getElementById(id);
+const C0 = D.cfg, US = C0.us, TOWN = C0.name;
+const P = D.days[TOWN];
+// data arrive in degC, mm and m/s; a US town is shown in degF, inches and mph
+const deg = c => US ? Math.round((c * 9 / 5 + 32) * 10) / 10 : c;
+const inch = mm => US ? Math.round(mm / 25.4 * 100) / 100 : mm;
+const speed = v => US ? Math.round(v * 2.237 * 10) / 10 : v;
+const TU = US ? "°F" : "°C", RU = US ? "in" : "mm", WU = US ? "mph" : "m/s";
+const rainMm = P.rain;
+for (const h of D.hours) { h.T = deg(h.T); h.mm = h.rain; h.rain = inch(h.rain); h.wspd = speed(h.wspd); }
+const conv = o => { if (o) for (const k of ["tmin", "tmax"]) o[k] = deg(o[k]); if (o && o.rain !== undefined) o.rain = inch(o.rain); };
+for (const h of D.history) for (const k of [TOWN, C0.obs_place, "obs"]) if (!(k === C0.obs_place && k === TOWN)) conv(h[k]);
+if (!D.history.some(h => h[TOWN] === P)) conv(P);
+for (const d in D.normals) conv(D.normals[d]);
+document.title = TOWN + " forecast";
+$("warnlink").innerHTML = C0.warn;
+$("obshead").textContent = C0.obs_name + ": forecast vs observed";
+$("place").textContent = TOWN;
+const nice = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", timeZone:"UTC"});
+const today = new Date().toLocaleDateString("en-CA", {timeZone:C0.tz});
+
+$("title").textContent = TOWN + " · " + nice(P.date);
+$("sub").textContent = "Updated " + D.made;
+if (P.date < today) $("stale").innerHTML = '<div class="warn">⚠ This forecast is for a past day. A newer run has not finished yet.</div>';
+const feel = t => t >= deg(35) ? "Very hot" : t >= deg(32) ? "Hot" : t >= deg(27) ? "Warm" : t >= deg(21) ? "Mild" : t >= deg(15) ? "Cool" : "Cold";
+const rainWord = r => r < 0.5 ? "No rain" : r < 5 ? "Light rain" : r < 20 ? "Rain" : "Heavy rain";
+const sky = P.clear >= 80 ? "sunny" : P.clear >= 50 ? "partly cloudy" : "cloudy";
+const clock = s => { const [h, m] = s.split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? " am" : " pm"); };
+$("headline").textContent = feel(P.tmax) + " and " + sky + ". " + rainWord(rainMm) + ".";
+$("words").textContent = `Hottest ${Math.round(P.tmax)}° around ${clock(P.tmax_t)}. Coolest ${Math.round(P.tmin)}° around ${clock(P.tmin_t)}.`;
+$("parts").innerHTML = [["Early morning", "before 6 am", 0, 6], ["Morning", "6 am to 12", 6, 12],
+                       ["Afternoon", "12 to 5 pm", 12, 17], ["Evening and night", "after 5 pm", 17, 24]].map(([name, when, a, b]) => {
+  const hs = D.hours.filter(h => +h.t.slice(0, 2) >= a && +h.t.slice(0, 2) < b);
+  const lo = Math.round(Math.min(...hs.map(h => h.T))), hi = Math.round(Math.max(...hs.map(h => h.T)));
+  const rain = hs.reduce((s, h) => s + h.mm, 0);
+  return `<div class="part"><div>${name}<small>${when}</small></div><div>${lo === hi ? hi : lo + " to " + hi}°<small>${rainWord(rain)}</small></div></div>`;
+}).join("");
+const RATE = C0.rate;  // Rs per unit KSEB pays for surplus (secondary source, not checked against the KSERC order)
+$("power").innerHTML = `Solar power: about ${Math.round(P.units)} ${US ? "kWh" : "units"} from a 5 kW system.` + (RATE ? `<br>Expected income: about ₹${Math.round(P.units * RATE)}<div class="note">Approximate: if all of it is sold to KSEB at ₹${RATE} a unit.</div>` : "");
+// advice from the hourly values; each row covers the clock hour it is labelled with
+const hour = h => +h.t.slice(0, 2);
+const ampm = n => ((n % 12) || 12) + (n % 24 < 12 ? " am" : " pm");
+const spans = test => {  // unbroken stretches of hours that pass the test, as "12 pm to 5 pm"
+  const out = [];
+  for (const h of D.hours.filter(test)) {
+    const last = out[out.length - 1];
+    if (last && hour(h) === last[1]) last[1]++; else out.push([hour(h), hour(h) + 1]);
+  }
+  return out.map(([a, b]) => `${ampm(a)} to ${ampm(b)}`).join(" and ");
+};
+const tips = [];
+const veryHot = spans(h => h.T >= deg(35)), hot = spans(h => h.T >= deg(32));
+if (veryHot) tips.push(`Very hot from ${veryHot}. Avoid heavy work in the sun and drink plenty of water.`);
+else if (hot) tips.push(`Hot from ${hot}. Carry water and rest in the shade.`);
+const wet = spans(h => h.mm >= 0.5);
+if (wet) tips.push(`Rain likely from ${wet}. Carry an umbrella.`);
+if (P.tmin < deg(10)) tips.push("Cold night or morning. Keep warm.");
+if (rainMm < 0.5 && P.clear >= 60) tips.push(C0.dry);
+else if (rainMm >= 0.5) tips.push(C0.cover);
+if (!tips.length) tips.push("No special care needed for heat or rain.");
+$("advice").innerHTML = tips.map(t => `<p class="line">${t}</p>`).join("");
+
+const N = D.normals[P.date];
+if (N) {
+  $("usual").hidden = false;
+  // colour and words follow the same rule: within 1.5 C (2.7 F) of normal counts as near normal
+  const vs = (label, v, u, more, less) => {
+    const d = v - u, near = Math.abs(d) < (US ? 2.7 : 1.5);
+    const words = near ? "near normal" : `${Math.round(Math.abs(d))}° ${d > 0 ? more : less} than normal`;
+    return `<p class="line cmp ${near ? "near" : d > 0 ? "above" : "below"}">${label}: <b>${words}</b></p>`;
+  };
+  $("usual").innerHTML = vs("Day", P.tmax, N.tmax, "hotter", "cooler") + vs("Night", P.tmin, N.tmin, "warmer", "cooler");
+}
+
+// reload every 15 minutes, but not while someone is reading the details
+setInterval(() => { if (!$("more").open) location.reload(); }, 900000);
+
+$("tiles").innerHTML = [
+  [P.tmin.toFixed(1) + "°", "Min " + TU + " at " + P.tmin_t],
+  [P.tmax.toFixed(1) + "°", "Max " + TU + " at " + P.tmax_t],
+  [inch(rainMm).toFixed(US ? 2 : 1), "Rain, " + RU],
+  [P.units.toFixed(1), (US ? "Solar kWh (" : "Solar units (") + P.clear + "% of clear sky)"]
+].map(t => `<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join("");
+
+const NS = "http://www.w3.org/2000/svg";
+function el(p, tag, a, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (text !== undefined) e.textContent = text;
+  p.appendChild(e); return e;
+}
+
+// series: [{name, values, color}], nulls are gaps
+function chart(parent, labels, series, {bars=false, zero=false, unit="", tip, minSpan=1}) {
+  const read = document.createElement("div"); read.className = "read";
+  const svg = el(parent, "svg", {viewBox:"0 0 360 130", role:"img"});
+  parent.appendChild(read);
+  const all = series.flatMap(s => s.values).filter(v => v !== null);
+  let lo = zero ? 0 : Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all, lo + minSpan));
+  const L = 30, R = 352, T = 8, B = 108, n = labels.length;
+  const x = i => bars ? L + (i + .5) * (R - L) / n : L + i * (R - L) / Math.max(n - 1, 1);
+  const y = v => B - (v - lo) / (hi - lo) * (B - T);
+  for (const v of [lo, (lo + hi) / 2, hi]) {
+    el(svg, "line", {x1:L, x2:R, y1:y(v), y2:y(v), stroke:"var(--grid)"});
+    el(svg, "text", {x:L - 4, y:y(v) + 4, "text-anchor":"end"}, +v.toFixed(1));
+  }
+  const step = Math.ceil(n / 6);
+  for (let i = 0; i < n; i += step) el(svg, "text", {x:x(i), y:123, "text-anchor":i === n - 1 ? "end" : "middle"}, labels[i]);
+  for (const s of series) {
+    if (bars) s.values.forEach((v, i) => {
+      if (!v) return;
+      const w = (R - L) / n - 2, h = B - y(v), r = Math.min(3, h);
+      el(svg, "path", {fill:s.color, d:`M${x(i)-w/2},${B}v${-(h-r)}q0,${-r} ${r},${-r}h${w-2*r}q${r},0 ${r},${r}v${h-r}z`});
+    });
+    else {
+      let d = "", pen = "M";
+      s.values.forEach((v, i) => { if (v === null) pen = "M"; else { d += pen + x(i) + "," + y(v); pen = "L"; } });
+      el(svg, "path", {d, fill:"none", stroke:s.color, "stroke-width":2, "stroke-linejoin":"round"});
+      if (n < 20) s.values.forEach((v, i) => v !== null && el(svg, "circle", {cx:x(i), cy:y(v), r:4, fill:s.color, stroke:"var(--card)", "stroke-width":2}));
+    }
+  }
+  const cross = el(svg, "line", {y1:T, y2:B, stroke:"var(--ink2)", "stroke-dasharray":"3 3", visibility:"hidden"});
+  const show = ev => {
+    const box = svg.getBoundingClientRect(), px = (ev.clientX - box.left) * 360 / box.width;
+    let i = 0; for (let k = 1; k < n; k++) if (Math.abs(x(k) - px) < Math.abs(x(i) - px)) i = k;
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    read.textContent = labels[i] + " · " + (tip ? tip(i) : series.map(s => s.name + " " + (s.values[i] ?? "–") + unit).join(" · "));
+  };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+}
+
+function card(title) {
+  const c = document.createElement("div"); c.className = "card";
+  c.innerHTML = "<h2>" + title + "</h2>"; $("charts").appendChild(c); return c;
+}
+const H = D.hours, lab = H.map(h => h.t.slice(0, 2));
+const dirs = ["N","NE","E","SE","S","SW","W","NW"];
+const one = (title, key, opt) => chart(card(title), lab, [{name:"", values:H.map(h => h[key]), color:"var(--s1)"}], opt);
+one("Temperature, " + TU, "T", {unit:" " + TU});
+one("Rain, " + RU + " per hour", "rain", {bars:true, zero:true, unit:" " + RU});
+one("Sunlight, Wh/m² per hour", "sun", {bars:true, zero:true, tip:i => `${H[i].sun} Wh/m² (clear sky ${H[i].clear}) · ${H[i].kwh} units`});
+one("Humidity, %", "rh", {unit:" %"});
+one("Wind, " + WU, "wspd", {zero:true, tip:i => `${H[i].wspd} ${WU} from ${dirs[Math.round(H[i].wdir / 45) % 8]}`});
+
+function table(head, rows) {
+  return "<table><tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</table>";
+}
+$("hourly").innerHTML = table([C0.tzlabel, TU, "RH %", WU, "Wh/m²", RU], H.map(h => [h.t, h.T, h.rh, h.wspd, h.sun, h.rain]));
+
+const V = D.history.filter(h => h.obs && h[C0.obs_place]);
+if (V.length) {
+  const box = $("verify"), short = V.map(h => +h.date.slice(8) + "/" + +h.date.slice(5, 7));
+  box.innerHTML = '<div class="note key"><i style="background:var(--s1);margin-left:0"></i>Forecast<i style="background:var(--s2)"></i>Observed (METAR)</div>';
+  for (const [k, name] of [["tmax","Max"],["tmin","Min"]]) {
+    const bias = V.reduce((s, h) => s + h[C0.obs_place][k] - h.obs[k], 0) / V.length;
+    const p = document.createElement("div"); p.className = "note";
+    p.textContent = `${name} ${TU} — mean forecast minus observed: ${bias >= 0 ? "+" : ""}${bias.toFixed(1)} ${TU} over ${V.length} days`;
+    box.appendChild(p);
+    chart(box, short, [{name:"forecast", values:V.map(h => h[C0.obs_place][k]), color:"var(--s1)"},
+                       {name:"observed", values:V.map(h => h.obs[k]), color:"var(--s2)"}], {unit:" " + TU, minSpan:2});
+  }
+  box.insertAdjacentHTML("beforeend", "<details><summary>Table</summary>" + table(["Day","Max fc","Max obs","Min fc","Min obs"],
+    [...V].reverse().map(h => [nice(h.date), h[C0.obs_place].tmax, h.obs.tmax, h[C0.obs_place].tmin, h.obs.tmin])) + "</details>");
+} else $("verify").textContent = "No complete observed day yet.";
+
+if (N) {
+  const C = D.history.filter(h => h[TOWN] && D.normals[h.date]);
+  const short = C.map(h => +h.date.slice(8) + "/" + +h.date.slice(5, 7)), box = $("clim");
+  $("climcard").hidden = false;
+  box.innerHTML = '<div class="note key"><i style="background:var(--s1);margin-left:0"></i>Forecast<i style="background:var(--ink2)"></i>Normal</div>';
+  for (const [k, name] of [["tmax", "Day high"], ["tmin", "Night low"]]) {
+    const dev = C.reduce((s, h) => s + h[TOWN][k] - D.normals[h.date][k], 0) / C.length;
+    box.insertAdjacentHTML("beforeend", `<div class="note">${name} ${TU} — on average ${dev >= 0 ? "+" : ""}${dev.toFixed(1)}° from normal over ${C.length} forecast days</div>`);
+    chart(box, short, [{name:"forecast", values:C.map(h => h[TOWN][k]), color:"var(--s1)"},
+                       {name:"normal", values:C.map(h => D.normals[h.date][k]), color:"var(--ink2)"}], {unit:" " + TU, minSpan:2});
+  }
+  box.insertAdjacentHTML("beforeend", '<p class="note">' + C0.clim_note + '</p>');
+}
+
+$("past").innerHTML = table(["Day","Min","Max","Rain",US ? "kWh" : "Units"],
+  D.history.filter(h => h[TOWN]).reverse().map(h => [nice(h.date), h[TOWN].tmin, h[TOWN].tmax, h[TOWN].rain, h[TOWN].units]));
+
+for (const src of D.images) $("maps").insertAdjacentHTML("beforeend", `<a href="${src}"><img src="${src}" alt="${src.replace(".png","")}" loading="lazy"></a>`);
+
+</script>
+</body>
+</html>

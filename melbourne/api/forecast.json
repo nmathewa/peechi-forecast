@@ -1,0 +1,302 @@
+{
+ "location": {
+  "name": "Melbourne",
+  "latitude": 28.08,
+  "longitude": -80.63,
+  "timezone": "America/New_York"
+ },
+ "source": "MPAS-A experimental forecast; not an official warning",
+ "cycle": "2026123118",
+ "updated": "2027-01-01T00:13:36-05:00",
+ "units": {
+  "temperature": "degC",
+  "rain": "mm",
+  "wind_speed": "m/s",
+  "wind_direction": "degrees from north",
+  "humidity": "%",
+  "sunlight": "Wh/m2 per hour",
+  "solar_energy": "kWh from a 5 kWp system"
+ },
+ "date": "2027-01-01",
+ "summary": {
+  "date": "2027-01-01",
+  "tmin": 14.2,
+  "tmin_t": "05:00",
+  "tmax": 19.5,
+  "tmax_t": "13:00",
+  "rain": 0.0,
+  "sun": 4.37,
+  "clear": 100,
+  "units": 18.0
+ },
+ "normal": {
+  "tmax": 21.21,
+  "tmin": 15.0
+ },
+ "hours": [
+  {
+   "time": "00:00",
+   "temperature": 15.4,
+   "humidity": 74,
+   "wind_speed": 2.6,
+   "wind_direction": 341,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "01:00",
+   "temperature": 15.3,
+   "humidity": 75,
+   "wind_speed": 2.8,
+   "wind_direction": 347,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "02:00",
+   "temperature": 15.3,
+   "humidity": 75,
+   "wind_speed": 2.9,
+   "wind_direction": 354,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "03:00",
+   "temperature": 15.0,
+   "humidity": 76,
+   "wind_speed": 2.7,
+   "wind_direction": 350,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "04:00",
+   "temperature": 14.6,
+   "humidity": 77,
+   "wind_speed": 2.5,
+   "wind_direction": 342,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "05:00",
+   "temperature": 14.2,
+   "humidity": 78,
+   "wind_speed": 2.4,
+   "wind_direction": 334,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "06:00",
+   "temperature": 14.3,
+   "humidity": 79,
+   "wind_speed": 2.7,
+   "wind_direction": 346,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "07:00",
+   "temperature": 14.4,
+   "humidity": 82,
+   "wind_speed": 2.8,
+   "wind_direction": 345,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "08:00",
+   "temperature": 15.8,
+   "humidity": 73,
+   "wind_speed": 3.5,
+   "wind_direction": 0,
+   "rain": 0.0,
+   "sunlight": 42,
+   "sunlight_clear_sky": 42,
+   "solar_energy": 0.19
+  },
+  {
+   "time": "09:00",
+   "temperature": 17.9,
+   "humidity": 64,
+   "wind_speed": 4.7,
+   "wind_direction": 17,
+   "rain": 0.0,
+   "sunlight": 228,
+   "sunlight_clear_sky": 228,
+   "solar_energy": 0.99
+  },
+  {
+   "time": "10:00",
+   "temperature": 18.7,
+   "humidity": 59,
+   "wind_speed": 5.1,
+   "wind_direction": 22,
+   "rain": 0.0,
+   "sunlight": 420,
+   "sunlight_clear_sky": 420,
+   "solar_energy": 1.76
+  },
+  {
+   "time": "11:00",
+   "temperature": 19.2,
+   "humidity": 56,
+   "wind_speed": 5.2,
+   "wind_direction": 20,
+   "rain": 0.0,
+   "sunlight": 570,
+   "sunlight_clear_sky": 570,
+   "solar_energy": 2.33
+  },
+  {
+   "time": "12:00",
+   "temperature": 19.4,
+   "humidity": 54,
+   "wind_speed": 5.1,
+   "wind_direction": 18,
+   "rain": 0.0,
+   "sunlight": 663,
+   "sunlight_clear_sky": 663,
+   "solar_energy": 2.68
+  },
+  {
+   "time": "13:00",
+   "temperature": 19.5,
+   "humidity": 53,
+   "wind_speed": 4.9,
+   "wind_direction": 21,
+   "rain": 0.0,
+   "sunlight": 688,
+   "sunlight_clear_sky": 688,
+   "solar_energy": 2.77
+  },
+  {
+   "time": "14:00",
+   "temperature": 19.4,
+   "humidity": 53,
+   "wind_speed": 4.9,
+   "wind_direction": 22,
+   "rain": 0.0,
+   "sunlight": 646,
+   "sunlight_clear_sky": 646,
+   "solar_energy": 2.62
+  },
+  {
+   "time": "15:00",
+   "temperature": 19.0,
+   "humidity": 54,
+   "wind_speed": 4.8,
+   "wind_direction": 23,
+   "rain": 0.0,
+   "sunlight": 539,
+   "sunlight_clear_sky": 539,
+   "solar_energy": 2.21
+  },
+  {
+   "time": "16:00",
+   "temperature": 18.3,
+   "humidity": 57,
+   "wind_speed": 5.0,
+   "wind_direction": 21,
+   "rain": 0.0,
+   "sunlight": 376,
+   "sunlight_clear_sky": 376,
+   "solar_energy": 1.58
+  },
+  {
+   "time": "17:00",
+   "temperature": 17.2,
+   "humidity": 62,
+   "wind_speed": 4.8,
+   "wind_direction": 15,
+   "rain": 0.0,
+   "sunlight": 179,
+   "sunlight_clear_sky": 179,
+   "solar_energy": 0.77
+  },
+  {
+   "time": "18:00",
+   "temperature": 16.2,
+   "humidity": 67,
+   "wind_speed": 4.4,
+   "wind_direction": 9,
+   "rain": 0.0,
+   "sunlight": 17,
+   "sunlight_clear_sky": 17,
+   "solar_energy": 0.07
+  },
+  {
+   "time": "19:00",
+   "temperature": 15.7,
+   "humidity": 69,
+   "wind_speed": 3.9,
+   "wind_direction": 3,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "20:00",
+   "temperature": 15.3,
+   "humidity": 71,
+   "wind_speed": 3.9,
+   "wind_direction": 359,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "21:00",
+   "temperature": 15.0,
+   "humidity": 73,
+   "wind_speed": 3.5,
+   "wind_direction": 2,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "22:00",
+   "temperature": 14.8,
+   "humidity": 75,
+   "wind_speed": 3.2,
+   "wind_direction": 360,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  },
+  {
+   "time": "23:00",
+   "temperature": 14.5,
+   "humidity": 76,
+   "wind_speed": 2.9,
+   "wind_direction": 354,
+   "rain": 0.0,
+   "sunlight": 0,
+   "sunlight_clear_sky": 0,
+   "solar_energy": 0.0
+  }
+ ]
+}

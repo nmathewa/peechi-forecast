@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast</title>
+<style>
+:root{--bg:#f4f4f2;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--grid:#e4e3df;--s1:#2a78d6;--s2:#eb6834;--warn:#fff1cc;--above:#fbd9c6;--near:#d8edd3;--below:#d3e4fb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f0f0e;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--grid:#33332f;--s1:#3987e5;--s2:#d95926;--warn:#4a3a08;--above:#63301a;--near:#23452a;--below:#17385f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:22px;margin:4px 0 0}h2{font-size:15px;margin:0 0 6px}
+.sub,.note{color:var(--ink2);font-size:13px}
+.warn{background:var(--warn);border-radius:8px;padding:8px 12px;margin:10px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+@media (max-width:480px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.tile,.card{background:var(--card);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:26px;font-weight:600}.tile span{color:var(--ink2);font-size:12px}
+.card{margin:10px 0}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{fill:var(--ink2);font-size:11px}
+.read{font-size:13px;color:var(--ink2);min-height:19px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 5px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 3px;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:500}
+summary{cursor:pointer;font-weight:600}
+.simple{background:var(--card);border-radius:10px;padding:6px 14px;margin:12px 0}
+.head{font-size:28px;font-weight:600;margin:16px 0 4px}
+.line{font-size:18px;margin:6px 0}
+.cmp{border-radius:8px;padding:8px 12px}.above{background:var(--above)}.near{background:var(--near)}.below{background:var(--below)}
+.part{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--grid);font-size:18px}
+.part:last-child{border:0}.part small{display:block;color:var(--ink2);font-size:13px}.part div:last-child{text-align:right}
+#more>summary{background:var(--card);border-radius:10px;padding:12px;margin:10px 0}
+img{width:100%;border-radius:6px;background:#fff;margin-top:8px}
+a{color:var(--s1)}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<div class="sub" id="sub"></div>
+<div id="stale"></div>
+<div class="head" id="headline"></div>
+<div class="line" id="words"></div>
+<div class="simple" id="usual" hidden></div>
+<div class="simple"><h2 style="margin-top:8px">What to do</h2><div id="advice"></div></div>
+<div class="simple" id="parts"></div>
+<div class="simple line" id="power"></div>
+<p class="note">Experimental computer forecast, not an official warning. For warnings, check the <span id="warnlink"></span>.</p>
+<details id="more"><summary>Detailed forecast (charts, maps, past days)</summary>
+<div class="tiles" id="tiles"></div>
+<div id="charts"></div>
+<div class="card"><details><summary>Hourly table</summary><div id="hourly"></div></details></div>
+<div class="card" id="climcard" hidden><h2>Compared with normal</h2><div id="clim"></div></div>
+<div class="card"><h2 id="obshead"></h2><div id="verify"></div></div>
+<div class="card"><details><summary>Past days</summary><div id="past"></div></details></div>
+<div class="card" id="maps"><h2>Maps and meteogram</h2></div>
+<p class="note">MPAS-A 3–3.8 km, one forecast a day. <span id="place"></span> values are forecasts only.
+Solar units are an estimate for a 5 kWp system. <a href="api/forecast.json">Data as JSON</a>. Normal temperatures: ERA5-Land 1991–2020, 15 days around each date, via <a href="https://open-meteo.com/">Open-Meteo</a>.</p>
+</details>
+</main>
+<script>
+const D = {"cycle": "2026123118", "days": {"Melbourne": {"date": "2027-01-01", "tmin": 14.2, "tmin_t": "05:00", "tmax": 19.5, "tmax_t": "13:00", "rain": 0.0, "sun": 4.37, "clear": 100, "units": 18.0}, "Orlando": {"date": "2027-01-01", "tmin": 9.9, "tmin_t": "07:00", "tmax": 19.8, "tmax_t": "14:00", "rain": 0.0, "sun": 4.36, "clear": 100, "units": 18.0}}, "hours": [{"t": "00:00", "T": 15.4, "rh": 74, "wdir": 341, "wspd": 2.6, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "01:00", "T": 15.3, "rh": 75, "wdir": 347, "wspd": 2.8, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "02:00", "T": 15.3, "rh": 75, "wdir": 354, "wspd": 2.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "03:00", "T": 15.0, "rh": 76, "wdir": 350, "wspd": 2.7, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "04:00", "T": 14.6, "rh": 77, "wdir": 342, "wspd": 2.5, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "05:00", "T": 14.2, "rh": 78, "wdir": 334, "wspd": 2.4, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "06:00", "T": 14.3, "rh": 79, "wdir": 346, "wspd": 2.7, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "07:00", "T": 14.4, "rh": 82, "wdir": 345, "wspd": 2.8, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "08:00", "T": 15.8, "rh": 73, "wdir": 0, "wspd": 3.5, "sun": 42, "clear": 42, "kwh": 0.19, "rain": 0.0}, {"t": "09:00", "T": 17.9, "rh": 64, "wdir": 17, "wspd": 4.7, "sun": 228, "clear": 228, "kwh": 0.99, "rain": 0.0}, {"t": "10:00", "T": 18.7, "rh": 59, "wdir": 22, "wspd": 5.1, "sun": 420, "clear": 420, "kwh": 1.76, "rain": 0.0}, {"t": "11:00", "T": 19.2, "rh": 56, "wdir": 20, "wspd": 5.2, "sun": 570, "clear": 570, "kwh": 2.33, "rain": 0.0}, {"t": "12:00", "T": 19.4, "rh": 54, "wdir": 18, "wspd": 5.1, "sun": 663, "clear": 663, "kwh": 2.68, "rain": 0.0}, {"t": "13:00", "T": 19.5, "rh": 53, "wdir": 21, "wspd": 4.9, "sun": 688, "clear": 688, "kwh": 2.77, "rain": 0.0}, {"t": "14:00", "T": 19.4, "rh": 53, "wdir": 22, "wspd": 4.9, "sun": 646, "clear": 646, "kwh": 2.62, "rain": 0.0}, {"t": "15:00", "T": 19.0, "rh": 54, "wdir": 23, "wspd": 4.8, "sun": 539, "clear": 539, "kwh": 2.21, "rain": 0.0}, {"t": "16:00", "T": 18.3, "rh": 57, "wdir": 21, "wspd": 5.0, "sun": 376, "clear": 376, "kwh": 1.58, "rain": 0.0}, {"t": "17:00", "T": 17.2, "rh": 62, "wdir": 15, "wspd": 4.8, "sun": 179, "clear": 179, "kwh": 0.77, "rain": 0.0}, {"t": "18:00", "T": 16.2, "rh": 67, "wdir": 9, "wspd": 4.4, "sun": 17, "clear": 17, "kwh": 0.07, "rain": 0.0}, {"t": "19:00", "T": 15.7, "rh": 69, "wdir": 3, "wspd": 3.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "20:00", "T": 15.3, "rh": 71, "wdir": 359, "wspd": 3.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "21:00", "T": 15.0, "rh": 73, "wdir": 2, "wspd": 3.5, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "22:00", "T": 14.8, "rh": 75, "wdir": 360, "wspd": 3.2, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}, {"t": "23:00", "T": 14.5, "rh": 76, "wdir": 354, "wspd": 2.9, "sun": 0, "clear": 0, "kwh": 0.0, "rain": 0.0}], "made": "1 Jan 00:13 ET", "cfg": {"name": "Melbourne", "lat": 28.08, "lon": -80.63, "tz": "America/New_York", "tzlabel": "ET", "us": true, "obs_place": "Melbourne", "obs_name": "Melbourne airport", "obs_file": "MLB_obs.csv", "obs_min": 20, "rate": null, "normals": "normals_melbourne.json", "api_sub": "melbourne", "warn": "\u003ca href=\"https://www.weather.gov/mlb/\">National Weather Service Melbourne\u003c/a>", "dry": "Good day for drying clothes outside.", "cover": "Keep drying clothes under cover.", "clim_note": "The forecast model and the climate record are different systems, so small differences from normal may come from the model."}, "images": ["maps_day.png", "meteogram_Melbourne.png"], "normals": {"2027-01-01": {"tmax": 21.21, "tmin": 15.0}}, "history": [{"date": "2027-01-01", "Melbourne": {"date": "2027-01-01", "tmin": 14.2, "tmin_t": "05:00", "tmax": 19.5, "tmax_t": "13:00", "rain": 0.0, "sun": 4.37, "clear": 100, "units": 18.0}, "Orlando": {"date": "2027-01-01", "tmin": 9.9, "tmin_t": "07:00", "tmax": 19.8, "tmax_t": "14:00", "rain": 0.0, "sun": 4.36, "clear": 100, "units": 18.0}}]};
+const $ = id => document.getElementById(id);
+const C0 = D.cfg, US = C0.us, TOWN = C0.name;
+const P = D.days[TOWN];
+// data arrive in degC, mm and m/s; a US town is shown in degF, inches and mph
+const deg = c => US ? Math.round((c * 9 / 5 + 32) * 10) / 10 : c;
+const inch = mm => US ? Math.round(mm / 25.4 * 100) / 100 : mm;
+const speed = v => US ? Math.round(v * 2.237 * 10) / 10 : v;
+const TU = US ? "°F" : "°C", RU = US ? "in" : "mm", WU = US ? "mph" : "m/s";
+const rainMm = P.rain;
+for (const h of D.hours) { h.T = deg(h.T); h.mm = h.rain; h.rain = inch(h.rain); h.wspd = speed(h.wspd); }
+const conv = o => { if (o) for (const k of ["tmin", "tmax"]) o[k] = deg(o[k]); if (o && o.rain !== undefined) o.rain = inch(o.rain); };
+for (const h of D.history) for (const k of [TOWN, C0.obs_place, "obs"]) if (!(k === C0.obs_place && k === TOWN)) conv(h[k]);
+if (!D.history.some(h => h[TOWN] === P)) conv(P);
+for (const d in D.normals) conv(D.normals[d]);
+document.title = TOWN + " forecast";
+$("warnlink").innerHTML = C0.warn;
+$("obshead").textContent = C0.obs_name + ": forecast vs observed";
+$("place").textContent = TOWN;
+const nice = s => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", timeZone:"UTC"});
+const today = new Date().toLocaleDateString("en-CA", {timeZone:C0.tz});
+
+$("title").textContent = TOWN + " · " + nice(P.date);
+$("sub").textContent = "Updated " + D.made;
+if (P.date < today) $("stale").innerHTML = '<div class="warn">⚠ This forecast is for a past day. A newer run has not finished yet.</div>';
+const feel = t => t >= deg(35) ? "Very hot" : t >= deg(32) ? "Hot" : t >= deg(27) ? "Warm" : t >= deg(21) ? "Mild" : t >= deg(15) ? "Cool" : "Cold";
+const rainWord = r => r < 0.5 ? "No rain" : r < 5 ? "Light rain" : r < 20 ? "Rain" : "Heavy rain";
+const sky = P.clear >= 80 ? "sunny" : P.clear >= 50 ? "partly cloudy" : "cloudy";
+const clock = s => { const [h, m] = s.split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? " am" : " pm"); };
+$("headline").textContent = feel(P.tmax) + " and " + sky + ". " + rainWord(rainMm) + ".";
+$("words").textContent = `Hottest ${Math.round(P.tmax)}° around ${clock(P.tmax_t)}. Coolest ${Math.round(P.tmin)}° around ${clock(P.tmin_t)}.`;
+$("parts").innerHTML = [["Early morning", "before 6 am", 0, 6], ["Morning", "6 am to 12", 6, 12],
+                       ["Afternoon", "12 to 5 pm", 12, 17], ["Evening and night", "after 5 pm", 17, 24]].map(([name, when, a, b]) => {
+  const hs = D.hours.filter(h => +h.t.slice(0, 2) >= a && +h.t.slice(0, 2) < b);
+  const lo = Math.round(Math.min(...hs.map(h => h.T))), hi = Math.round(Math.max(...hs.map(h => h.T)));
+  const rain = hs.reduce((s, h) => s + h.mm, 0);
+  return `<div class="part"><div>${name}<small>${when}</small></div><div>${lo === hi ? hi : lo + " to " + hi}°<small>${rainWord(rain)}</small></div></div>`;
+}).join("");
+const RATE = C0.rate;  // Rs per unit KSEB pays for surplus (secondary source, not checked against the KSERC order)
+$("power").innerHTML = `Solar power: about ${Math.round(P.units)} ${US ? "kWh" : "units"} from a 5 kW system.` + (RATE ? `<br>Expected income: about ₹${Math.round(P.units * RATE)}<div class="note">Approximate: if all of it is sold to KSEB at ₹${RATE} a unit.</div>` : "");
+// advice from the hourly values; each row covers the clock hour it is labelled with
+const hour = h => +h.t.slice(0, 2);
+const ampm = n => ((n % 12) || 12) + (n % 24 < 12 ? " am" : " pm");
+const spans = test => {  // unbroken stretches of hours that pass the test, as "12 pm to 5 pm"
+  const out = [];
+  for (const h of D.hours.filter(test)) {
+    const last = out[out.length - 1];
+    if (last && hour(h) === last[1]) last[1]++; else out.push([hour(h), hour(h) + 1]);
+  }
+  return out.map(([a, b]) => `${ampm(a)} to ${ampm(b)}`).join(" and ");
+};
+const tips = [];
+const veryHot = spans(h => h.T >= deg(35)), hot = spans(h => h.T >= deg(32));
+if (veryHot) tips.push(`Very hot from ${veryHot}. Avoid heavy work in the sun and drink plenty of water.`);
+else if (hot) tips.push(`Hot from ${hot}. Carry water and rest in the shade.`);
+const wet = spans(h => h.mm >= 0.5);
+if (wet) tips.push(`Rain likely from ${wet}. Carry an umbrella.`);
+if (P.tmin < deg(10)) tips.push("Cold night or morning. Keep warm.");
+if (rainMm < 0.5 && P.clear >= 60) tips.push(C0.dry);
+else if (rainMm >= 0.5) tips.push(C0.cover);
+if (!tips.length) tips.push("No special care needed for heat or rain.");
+$("advice").innerHTML = tips.map(t => `<p class="line">${t}</p>`).join("");
+
+const N = D.normals[P.date];
+if (N) {
+  $("usual").hidden = false;
+  // colour and words follow the same rule: within 1.5 C (2.7 F) of normal counts as near normal
+  const vs = (label, v, u, more, less) => {
+    const d = v - u, near = Math.abs(d) < (US ? 2.7 : 1.5);
+    const words = near ? "near normal" : `${Math.round(Math.abs(d))}° ${d > 0 ? more : less} than normal`;
+    return `<p class="line cmp ${near ? "near" : d > 0 ? "above" : "below"}">${label}: <b>${words}</b></p>`;
+  };
+  $("usual").innerHTML = vs("Day", P.tmax, N.tmax, "hotter", "cooler") + vs("Night", P.tmin, N.tmin, "warmer", "cooler");
+}
+
+// reload every 15 minutes, but not while someone is reading the details
+setInterval(() => { if (!$("more").open) location.reload(); }, 900000);
+
+$("tiles").innerHTML = [
+  [P.tmin.toFixed(1) + "°", "Min " + TU + " at " + P.tmin_t],
+  [P.tmax.toFixed(1) + "°", "Max " + TU + " at " + P.tmax_t],
+  [inch(rainMm).toFixed(US ? 2 : 1), "Rain, " + RU],
+  [P.units.toFixed(1), (US ? "Solar kWh (" : "Solar units (") + P.clear + "% of clear sky)"]
+].map(t => `<div class="tile"><b>${t[0]}</b><span>${t[1]}</span></div>`).join("");
+
+const NS = "http://www.w3.org/2000/svg";
+function el(p, tag, a, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (text !== undefined) e.textContent = text;
+  p.appendChild(e); return e;
+}
+
+// series: [{name, values, color}], nulls are gaps
+function chart(parent, labels, series, {bars=false, zero=false, unit="", tip, minSpan=1}) {
+  const read = document.createElement("div"); read.className = "read";
+  const svg = el(parent, "svg", {viewBox:"0 0 360 130", role:"img"});
+  parent.appendChild(read);
+  const all = series.flatMap(s => s.values).filter(v => v !== null);
+  let lo = zero ? 0 : Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all, lo + minSpan));
+  const L = 30, R = 352, T = 8, B = 108, n = labels.length;
+  const x = i => bars ? L + (i + .5) * (R - L) / n : L + i * (R - L) / Math.max(n - 1, 1);
+  const y = v => B - (v - lo) / (hi - lo) * (B - T);
+  for (const v of [lo, (lo + hi) / 2, hi]) {
+    el(svg, "line", {x1:L, x2:R, y1:y(v), y2:y(v), stroke:"var(--grid)"});
+    el(svg, "text", {x:L - 4, y:y(v) + 4, "text-anchor":"end"}, +v.toFixed(1));
+  }
+  const step = Math.ceil(n / 6);
+  for (let i = 0; i < n; i += step) el(svg, "text", {x:x(i), y:123, "text-anchor":i === n - 1 ? "end" : "middle"}, labels[i]);
+  for (const s of series) {
+    if (bars) s.values.forEach((v, i) => {
+      if (!v) return;
+      const w = (R - L) / n - 2, h = B - y(v), r = Math.min(3, h);
+      el(svg, "path", {fill:s.color, d:`M${x(i)-w/2},${B}v${-(h-r)}q0,${-r} ${r},${-r}h${w-2*r}q${r},0 ${r},${r}v${h-r}z`});
+    });
+    else {
+      let d = "", pen = "M";
+      s.values.forEach((v, i) => { if (v === null) pen = "M"; else { d += pen + x(i) + "," + y(v); pen = "L"; } });
+      el(svg, "path", {d, fill:"none", stroke:s.color, "stroke-width":2, "stroke-linejoin":"round"});
+      if (n < 20) s.values.forEach((v, i) => v !== null && el(svg, "circle", {cx:x(i), cy:y(v), r:4, fill:s.color, stroke:"var(--card)", "stroke-width":2}));
+    }
+  }
+  const cross = el(svg, "line", {y1:T, y2:B, stroke:"var(--ink2)", "stroke-dasharray":"3 3", visibility:"hidden"});
+  const show = ev => {
+    const box = svg.getBoundingClientRect(), px = (ev.clientX - box.left) * 360 / box.width;
+    let i = 0; for (let k = 1; k < n; k++) if (Math.abs(x(k) - px) < Math.abs(x(i) - px)) i = k;
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    read.textContent = labels[i] + " · " + (tip ? tip(i) : series.map(s => s.name + " " + (s.values[i] ?? "–") + unit).join(" · "));
+  };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+}
+
+function card(title) {
+  const c = document.createElement("div"); c.className = "card";
+  c.innerHTML = "<h2>" + title + "</h2>"; $("charts").appendChild(c); return c;
+}
+const H = D.hours, lab = H.map(h => h.t.slice(0, 2));
+const dirs = ["N","NE","E","SE","S","SW","W","NW"];
+const one = (title, key, opt) => chart(card(title), lab, [{name:"", values:H.map(h => h[key]), color:"var(--s1)"}], opt);
+one("Temperature, " + TU, "T", {unit:" " + TU});
+one("Rain, " + RU + " per hour", "rain", {bars:true, zero:true, unit:" " + RU});
+one("Sunlight, Wh/m² per hour", "sun", {bars:true, zero:true, tip:i => `${H[i].sun} Wh/m² (clear sky ${H[i].clear}) · ${H[i].kwh} units`});
+one("Humidity, %", "rh", {unit:" %"});
+one("Wind, " + WU, "wspd", {zero:true, tip:i => `${H[i].wspd} ${WU} from ${dirs[Math.round(H[i].wdir / 45) % 8]}`});
+
+function table(head, rows) {
+  return "<table><tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</table>";
+}
+$("hourly").innerHTML = table([C0.tzlabel, TU, "RH %", WU, "Wh/m²", RU], H.map(h => [h.t, h.T, h.rh, h.wspd, h.sun, h.rain]));
+
+const V = D.history.filter(h => h.obs && h[C0.obs_place]);
+if (V.length) {
+  const box = $("verify"), short = V.map(h => +h.date.slice(8) + "/" + +h.date.slice(5, 7));
+  box.innerHTML = '<div class="note key"><i style="background:var(--s1);margin-left:0"></i>Forecast<i style="background:var(--s2)"></i>Observed (METAR)</div>';
+  for (const [k, name] of [["tmax","Max"],["tmin","Min"]]) {
+    const bias = V.reduce((s, h) => s + h[C0.obs_place][k] - h.obs[k], 0) / V.length;
+    const p = document.createElement("div"); p.className = "note";
+    p.textContent = `${name} ${TU} — mean forecast minus observed: ${bias >= 0 ? "+" : ""}${bias.toFixed(1)} ${TU} over ${V.length} days`;
+    box.appendChild(p);
+    chart(box, short, [{name:"forecast", values:V.map(h => h[C0.obs_place][k]), color:"var(--s1)"},
+                       {name:"observed", values:V.map(h => h.obs[k]), color:"var(--s2)"}], {unit:" " + TU, minSpan:2});
+  }
+  box.insertAdjacentHTML("beforeend", "<details><summary>Table</summary>" + table(["Day","Max fc","Max obs","Min fc","Min obs"],
+    [...V].reverse().map(h => [nice(h.date), h[C0.obs_place].tmax, h.obs.tmax, h[C0.obs_place].tmin, h.obs.tmin])) + "</details>");
+} else $("verify").textContent = "No complete observed day yet.";
+
+if (N) {
+  const C = D.history.filter(h => h[TOWN] && D.normals[h.date]);
+  const short = C.map(h => +h.date.slice(8) + "/" + +h.date.slice(5, 7)), box = $("clim");
+  $("climcard").hidden = false;
+  box.innerHTML = '<div class="note key"><i style="background:var(--s1);margin-left:0"></i>Forecast<i style="background:var(--ink2)"></i>Normal</div>';
+  for (const [k, name] of [["tmax", "Day high"], ["tmin", "Night low"]]) {
+    const dev = C.reduce((s, h) => s + h[TOWN][k] - D.normals[h.date][k], 0) / C.length;
+    box.insertAdjacentHTML("beforeend", `<div class="note">${name} ${TU} — on average ${dev >= 0 ? "+" : ""}${dev.toFixed(1)}° from normal over ${C.length} forecast days</div>`);
+    chart(box, short, [{name:"forecast", values:C.map(h => h[TOWN][k]), color:"var(--s1)"},
+                       {name:"normal", values:C.map(h => D.normals[h.date][k]), color:"var(--ink2)"}], {unit:" " + TU, minSpan:2});
+  }
+  box.insertAdjacentHTML("beforeend", '<p class="note">' + C0.clim_note + '</p>');
+}
+
+$("past").innerHTML = table(["Day","Min","Max","Rain",US ? "kWh" : "Units"],
+  D.history.filter(h => h[TOWN]).reverse().map(h => [nice(h.date), h[TOWN].tmin, h[TOWN].tmax, h[TOWN].rain, h[TOWN].units]));
+
+for (const src of D.images) $("maps").insertAdjacentHTML("beforeend", `<a href="${src}"><img src="${src}" alt="${src.replace(".png","")}" loading="lazy"></a>`);
+
+</script>
+</body>
+</html>

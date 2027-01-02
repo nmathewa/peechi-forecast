@@ -1,0 +1,52 @@
+{
+ "location": {
+  "name": "Melbourne",
+  "latitude": 28.08,
+  "longitude": -80.63,
+  "timezone": "America/New_York"
+ },
+ "source": "MPAS-A experimental forecast; not an official warning",
+ "cycle": "2026123118",
+ "updated": "2027-01-01T00:13:36-05:00",
+ "units": {
+  "temperature": "degC",
+  "rain": "mm",
+  "wind_speed": "m/s",
+  "wind_direction": "degrees from north",
+  "humidity": "%",
+  "sunlight": "Wh/m2 per hour",
+  "solar_energy": "kWh from a 5 kWp system"
+ },
+ "days": [
+  {
+   "date": "2027-01-01",
+   "forecast": {
+    "date": "2027-01-01",
+    "tmin": 14.2,
+    "tmin_t": "05:00",
+    "tmax": 19.5,
+    "tmax_t": "13:00",
+    "rain": 0.0,
+    "sun": 4.37,
+    "clear": 100,
+    "units": 18.0
+   },
+   "normal": {
+    "tmax": 21.21,
+    "tmin": 15.0
+   },
+   "observed_at_airport": null,
+   "forecast_at_airport": {
+    "date": "2027-01-01",
+    "tmin": 14.2,
+    "tmin_t": "05:00",
+    "tmax": 19.5,
+    "tmax_t": "13:00",
+    "rain": 0.0,
+    "sun": 4.37,
+    "clear": 100,
+    "units": 18.0
+   }
+  }
+ ]
+}
